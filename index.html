@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Gastos - Componentes Web</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+            min-height: 100vh;
+        }
+        .hidden { display: none; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#10b981',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="p-4 sm:p-8">
+    <div id="app-container" class="max-w-4xl mx-auto bg-white shadow-xl rounded-xl p-6 lg:p-10">
+        
+        <header class="mb-8 border-b pb-4">
+            <h1 class="text-4xl font-extrabold text-gray-800 text-center">Gestor de Gastos</h1>
+            <p id="balance-display" class="text-lg text-center font-medium text-secondary mt-2"></p>
+        </header>
+        
+        <!-- Formulario para crear gastos -->
+        <div id="formulario-creacion" class="bg-blue-50 p-6 rounded-lg shadow-inner mb-8">
+            <h2 class="text-2xl font-semibold mb-4 text-primary">Añadir Nuevo Gasto</h2>
+            
+            <form id="nuevo-gasto-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="descripcion" class="block text-sm font-medium text-gray-700">Descripción</label>
+                    <input type="text" id="descripcion" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                </div>
+                <div>
+                    <label for="valor" class="block text-sm font-medium text-gray-700">Valor (€)</label>
+                    <input type="number" id="valor" step="0.01" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                </div>
+                <div>
+                    <label for="fecha" class="block text-sm font-medium text-gray-700">Fecha</label>
+                    <input type="date" id="fecha" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                </div>
+                <div>
+                    <label for="etiquetas" class="block text-sm font-medium text-gray-700">Etiquetas (separadas por coma)</label>
+                    <input type="text" id="etiquetas" placeholder="ej: comida, ocio" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                </div>
+                
+                <div class="md:col-span-2 mt-2">
+                    <button type="submit" class="w-full bg-primary hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition duration-200 shadow-md">
+                        Añadir Gasto
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- BOTONES DE LOCALSTORAGE -->
+        <div class="flex space-x-4 mb-6">
+            <button id="btn-guardar" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-3 rounded-lg shadow-md transition">
+                Guardar en almacenamiento
+            </button>
+
+            <button id="btn-cargar" class="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold py-2 px-3 rounded-lg shadow-md transition">
+                Cargar desde almacenamiento
+            </button>
+        </div>
+
+        <!-- Lista de Gastos -->
+        <h2 class="text-2xl font-semibold mb-4 text-gray-800 border-b pb-2">Gastos Registrados</h2>
+        <div id="lista-gastos" class="space-y-4"></div>
+    </div>
+
+    <!-- Template del componente -->
+    <template id="mi-gasto-template">
+        <style>
+            .hidden { display: none !important; }
+            .gasto-container { transition: transform 0.2s; }
+            .gasto-container:hover { transform: translateY(-2px); }
+        </style>
+        
+        <div class="gasto-container bg-white rounded-lg shadow-md p-4 transition duration-300">
+            <div id="display-container" class="datos-gasto border-l-4 border-blue-200 pl-4 flex flex-col sm:flex-row justify-between items-start sm:items-center">
+                <div class="detalles flex-grow min-w-0 mb-3 sm:mb-0">
+                    <div id="gasto-descripcion" class="text-lg font-bold truncate"></div>
+                    <div class="flex items-center text-gray-500 text-sm mt-1 space-x-4">
+                        <span id="gasto-fecha" class="flex items-center"></span>
+                        <span id="gasto-etiquetas" class="flex items-center"></span>
+                    </div>
+                </div>
+                <div class="flex flex-shrink-0 space-x-2 items-center">
+                    <div id="gasto-valor" class="text-xl font-extrabold text-red-600 mr-4"></div>
+                    <div class="acciones flex space-x-2">
+                        <button id="boton-edicion" class="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-1 px-3 rounded-md text-sm transition">Editar</button>
+                        <button id="boton-borrar" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-1 px-3 rounded-md text-sm transition">Borrar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario edición -->
+            <form id="formulario-edicion" class="hidden mt-4 pt-4 border-t border-gray-200 bg-gray-50 p-4 rounded-lg">
+                <h3 class="text-lg font-semibold mb-3 text-gray-700">Edición Rápida</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Descripción:</label>
+                        <input type="text" id="edit-descripcion" required class="w-full border p-1 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Valor (€):</label>
+                        <input type="number" id="edit-valor" step="0.01" required class="w-full border p-1 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Fecha:</label>
+                        <input type="date" id="edit-fecha" required class="w-full border p-1 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Etiquetas:</label>
+                        <input type="text" id="edit-etiquetas" class="w-full border p-1 rounded-md text-sm">
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-2 mt-4">
+                    <button type="submit" id="boton-guardar" class="bg-primary hover:bg-blue-600 text-white font-bold py-1 px-3 rounded-md text-sm">Guardar</button>
+                    <button type="button" id="boton-cancelar" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-1 px-3 rounded-md text-sm">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </template>
+
+    <script src="js/gestionPresupuestoWebV2.js" type="module"></script>
+</body>
+</html>
